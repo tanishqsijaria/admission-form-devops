@@ -1,0 +1,337 @@
+// Jenkinsfile for Symbiosis Admission Registration Form
+// Pipeline Script for GitHub with Declarative Syntax
+
+pipeline {
+    agent any
+
+    // Define what triggers this pipeline
+    triggers {
+        githubPush()
+    }
+
+    // Environment variables
+    environment {
+        // Build information
+        BUILD_TIMESTAMP = sh(script: "date '+%Y%m%d_%H%M%S'", returnStdout: true).trim()
+        PROJECT_NAME = "admission-form"
+        
+        // Paths
+        WEB_DIR = "${WORKSPACE}/web"
+        TEST_DIR = "${WORKSPACE}/selenium-tests"
+        
+        // GitHub
+        GITHUB_REPO = "your-github-username/admission-form-devops"
+        GIT_BRANCH = "${GIT_BRANCH ?: 'main'}"
+        
+        // Email notifications
+        PROJECT_EMAIL = "your-email@example.com"
+        JENKINS_URL = "http://jenkins-server:8080"
+    }
+
+    // Configure build properties
+    options {
+        buildDiscarder(logRotator(numToKeepStr: '10'))           // Keep last 10 builds
+        disableConcurrentBuilds()                               // Prevent concurrent builds
+        timeout(time: 60, unit: 'MINUTES')                      // Build timeout
+        timestamps()                                            // Add timestamps to logs
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                echo "═══════════════════════════════════════════"
+                echo "Stage: Checking out code from GitHub"
+                echo "═══════════════════════════════════════════"
+                
+                checkout([
+                    $class: 'GitSCM',
+                    branches: [[name: "${GIT_BRANCH}"]],
+                    userRemoteConfigs: [[
+                        url: "https://github.com/${GITHUB_REPO}.git",
+                        credentialsId: 'github-credentials'
+                    ]]
+                ])
+                
+                echo "✓ Code checked out successfully"
+                sh 'git log --oneline -5'
+            }
+        }
+
+        stage('Build Web') {
+            steps {
+                echo "═══════════════════════════════════════════"
+                echo "Stage: Building Web Application"
+                echo "═══════════════════════════════════════════"
+                
+                script {
+                    try {
+                        sh '''
+                            echo "Validating HTML/CSS/JavaScript files..."
+                            cd ${WEB_DIR}
+                            
+                            # Check if files exist
+                            if [ -f "index.html" ] && [ -f "styles.css" ] && [ -f "script.js" ]; then
+                                echo "✓ All web files present"
+                                ls -lah
+                            else
+                                echo "✗ Missing web files!"
+                                exit 1
+                            fi
+                            
+                            # Optional: Run HTMLHint (if installed)
+                            if command -v htmlhint &> /dev/null; then
+                                echo "Running HTMLHint..."
+                                htmlhint index.html
+                            fi
+                        '''
+                        echo "✓ Web application build successful"
+                    } catch (Exception e) {
+                        echo "✗ Web build failed: ${e.message}"
+                        throw e
+                    }
+                }
+            }
+        }
+
+        stage('Build Tests') {
+            steps {
+                echo "═══════════════════════════════════════════"
+                echo "Stage: Building Selenium Test Suite"
+                echo "═══════════════════════════════════════════"
+                
+                script {
+                    try {
+                        sh '''
+                            cd ${TEST_DIR}
+                            echo "Running Maven clean install..."
+                            mvn clean install -DskipTests
+                            echo "✓ Test build successful"
+                        '''
+                    } catch (Exception e) {
+                        echo "✗ Test build failed: ${e.message}"
+                        throw e
+                    }
+                }
+            }
+        }
+
+        stage('Code Quality Analysis') {
+            steps {
+                echo "═══════════════════════════════════════════"
+                echo "Stage: Code Quality Analysis"
+                echo "═══════════════════════════════════════════"
+                
+                script {
+                    try {
+                        sh '''
+                            cd ${TEST_DIR}
+                            
+                            # Run SonarQube analysis (if configured)
+                            # Uncomment and configure with your SonarQube instance
+                            # mvn sonar:sonar \\
+                            #   -Dsonar.projectKey=admission-form \\
+                            #   -Dsonar.sources=src \\
+                            #   -Dsonar.host.url=http://sonarqube-server:9000 \\
+                            #   -Dsonar.login=${SONAR_TOKEN}
+                            
+                            echo "✓ Running code metrics..."
+                            mvn clean compile
+                        '''
+                    } catch (Exception e) {
+                        echo "⚠ Code quality analysis warning (non-blocking): ${e.message}"
+                    }
+                }
+            }
+        }
+
+        stage('Run Tests') {
+            steps {
+                echo "═══════════════════════════════════════════"
+                echo "Stage: Running Selenium Tests"
+                echo "═══════════════════════════════════════════"
+                
+                script {
+                    try {
+                        sh '''
+                            cd ${TEST_DIR}
+                            
+                            echo "Starting ChromeDriver..."
+                            which chromedriver || echo "ChromeDriver not found in PATH"
+                            
+                            echo "Running Selenium Test Suite..."
+                            mvn test -Dtest=TestForm
+                            
+                            echo "✓ All tests passed!"
+                        '''
+                    } catch (Exception e) {
+                        echo "✗ Tests failed: ${e.message}"
+                        currentBuild.result = 'FAILURE'
+                        throw e
+                    }
+                }
+            }
+        }
+
+        stage('Archive Results') {
+            steps {
+                echo "═══════════════════════════════════════════"
+                echo "Stage: Archiving Test Results"
+                echo "═══════════════════════════════════════════"
+                
+                // Publish test results
+                junit testResults: '${TEST_DIR}/target/surefire-reports/*.xml', 
+                      allowEmptyResults: true
+                
+                // Archive HTML reports
+                publishHTML target: [
+                    reportDir: '${TEST_DIR}/target/surefire-reports',
+                    reportFiles: 'index.html',
+                    reportName: 'Selenium Test Report'
+                ]
+                
+                // Archive logs
+                archiveArtifacts artifacts: '${TEST_DIR}/logs/**/*.log', 
+                                  allowEmptyArchive: true
+                
+                echo "✓ Results archived successfully"
+            }
+        }
+
+        stage('Deploy Web') {
+            when {
+                branch 'main'
+            }
+            steps {
+                echo "═══════════════════════════════════════════"
+                echo "Stage: Deploying Web Application (main branch)"
+                echo "═══════════════════════════════════════════"
+                
+                script {
+                    try {
+                        sh '''
+                            echo "Deploying web files to production..."
+                            
+                            # Option 1: Copy to web server directory
+                            # cp -r ${WEB_DIR}/* /var/www/admission-form/
+                            
+                            # Option 2: Deploy to Docker container
+                            # docker cp ${WEB_DIR}/. admission-form-container:/usr/share/nginx/html/
+                            
+                            # Option 3: Deploy to S3
+                            # aws s3 sync ${WEB_DIR} s3://admission-form-bucket/ --delete
+                            
+                            echo "✓ Deployment successful"
+                        '''
+                    } catch (Exception e) {
+                        echo "✗ Deployment failed: ${e.message}"
+                        throw e
+                    }
+                }
+            }
+        }
+
+        stage('Performance Test') {
+            when {
+                branch 'main'
+            }
+            steps {
+                echo "═══════════════════════════════════════════"
+                echo "Stage: Performance Testing (Optional)"
+                echo "═══════════════════════════════════════════"
+                
+                script {
+                    try {
+                        sh '''
+                            echo "Running performance tests..."
+                            
+                            # Can add performance testing tools here
+                            # Example: JMeter, Lighthouse, etc.
+                            
+                            echo "✓ Performance test completed"
+                        '''
+                    } catch (Exception e) {
+                        echo "⚠ Performance test warning: ${e.message}"
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            echo "═══════════════════════════════════════════"
+            echo "Post-Build Actions"
+            echo "═══════════════════════════════════════════"
+            
+            // Clean workspace (optional)
+            // cleanWs()
+        }
+
+        success {
+            echo "✓✓✓ PIPELINE SUCCEEDED ✓✓✓"
+            
+            // Send success email
+            emailext(
+                subject: "✓ Build Success: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                body: """
+                    <h2>Build Successful!</h2>
+                    <p><strong>Job:</strong> ${env.JOB_NAME}</p>
+                    <p><strong>Build Number:</strong> ${env.BUILD_NUMBER}</p>
+                    <p><strong>Build URL:</strong> <a href="${env.BUILD_URL}">${env.BUILD_URL}</a></p>
+                    <p><strong>Branch:</strong> ${env.GIT_BRANCH}</p>
+                    <p><strong>Duration:</strong> ${currentBuild.durationString}</p>
+                    <p><strong>Status:</strong> All tests passed! ✓</p>
+                    
+                    <h3>Artifacts</h3>
+                    <ul>
+                        <li>Test Report: <a href="${env.BUILD_URL}TestReport">View Details</a></li>
+                        <li>Build Logs: <a href="${env.BUILD_URL}consoleText">View Console</a></li>
+                    </ul>
+                """,
+                recipientProviders: [developers(), requestor()],
+                to: "${env.PROJECT_EMAIL}",
+                mimeType: 'text/html'
+            )
+        }
+
+        failure {
+            echo "✗✗✗ PIPELINE FAILED ✗✗✗"
+            
+            // Send failure email
+            emailext(
+                subject: "✗ Build Failed: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                body: """
+                    <h2>Build Failed!</h2>
+                    <p><strong>Job:</strong> ${env.JOB_NAME}</p>
+                    <p><strong>Build Number:</strong> ${env.BUILD_NUMBER}</p>
+                    <p><strong>Build URL:</strong> <a href="${env.BUILD_URL}">${env.BUILD_URL}</a></p>
+                    <p><strong>Branch:</strong> ${env.GIT_BRANCH}</p>
+                    <p><strong>Duration:</strong> ${currentBuild.durationString}</p>
+                    <p><strong>Status:</strong> Build failed! Please check logs. ✗</p>
+                    
+                    <h3>Failed Stage</h3>
+                    <p>Check the console output for details: <a href="${env.BUILD_URL}consoleText">View Console</a></p>
+                """,
+                recipientProviders: [developers(), requestor()],
+                to: "${env.PROJECT_EMAIL}",
+                mimeType: 'text/html'
+            )
+        }
+
+        unstable {
+            echo "⚠ PIPELINE UNSTABLE - Some tests may have issues"
+            emailext(
+                subject: "⚠ Build Unstable: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                body: "Build completed with warnings. Check the report for details.",
+                recipientProviders: [developers()],
+                to: "${env.PROJECT_EMAIL}",
+                mimeType: 'text/html'
+            )
+        }
+
+        cleanup {
+            echo "Cleaning up..."
+            deleteDir()
+        }
+    }
+}

@@ -1,0 +1,146 @@
+version: '3.8'
+
+services:
+  # Jenkins Master
+  jenkins:
+    image: jenkins/jenkins:lts
+    container_name: jenkins-master
+    ports:
+      - "8080:8080"      # Jenkins UI
+      - "50000:50000"    # Jenkins agent communication
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /usr/local/bin/docker:/usr/local/bin/docker
+    environment:
+      - JENKINS_OPTS=--prefix=/jenkins
+      - JAVA_OPTS=-Xmx2048m -Xms512m
+    networks:
+      - jenkins-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/jenkins/login"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Selenium Hub (for running tests in containers)
+  selenium-hub:
+    image: selenium/hub:latest
+    container_name: selenium-hub
+    ports:
+      - "4444:4444"
+    environment:
+      - SE_SESSION_REQUEST_TIMEOUT=300
+      - SE_NODE_MAX_INSTANCES=5
+      - SE_NODE_MAX_SESSION=5
+    networks:
+      - jenkins-network
+    restart: unless-stopped
+
+  # Chrome node for Selenium
+  chrome:
+    image: selenium/node-chrome:latest
+    container_name: selenium-chrome
+    ports:
+      - "7900:7900"     # VNC port (for viewing)
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+      - SE_NODE_GRID_URL=http://selenium-hub:4444
+      - SE_SCREEN_WIDTH=1280
+      - SE_SCREEN_HEIGHT=1024
+      - SE_VNC_NO_INITIAL_CONNECTION=true
+    networks:
+      - jenkins-network
+    depends_on:
+      - selenium-hub
+    restart: unless-stopped
+    shm_size: 2gb
+
+  # Firefox node for Selenium
+  firefox:
+    image: selenium/node-firefox:latest
+    container_name: selenium-firefox
+    ports:
+      - "7901:7900"     # VNC port
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+      - SE_NODE_GRID_URL=http://selenium-hub:4444
+      - SE_SCREEN_WIDTH=1280
+      - SE_SCREEN_HEIGHT=1024
+      - SE_VNC_NO_INITIAL_CONNECTION=true
+    networks:
+      - jenkins-network
+    depends_on:
+      - selenium-hub
+    restart: unless-stopped
+    shm_size: 2gb
+
+  # SonarQube for Code Quality
+  sonarqube:
+    image: sonarqube:lts
+    container_name: sonarqube
+    ports:
+      - "9000:9000"
+      - "9092:9092"
+    environment:
+      - sonar.jdbc.url=jdbc:postgresql://postgres:5432/sonarqube
+      - sonar.jdbc.username=sonar
+      - sonar.jdbc.password=sonar
+      - sonar.web.context=/sonarqube
+    volumes:
+      - sonarqube_data:/opt/sonarqube/data
+      - sonarqube_logs:/opt/sonarqube/logs
+    networks:
+      - jenkins-network
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+  # PostgreSQL for SonarQube
+  postgres:
+    image: postgres:13
+    container_name: postgres-sonarqube
+    environment:
+      - POSTGRES_DB=sonarqube
+      - POSTGRES_USER=sonar
+      - POSTGRES_PASSWORD=sonar
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - jenkins-network
+    restart: unless-stopped
+
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:latest
+    container_name: nginx-proxy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    networks:
+      - jenkins-network
+    depends_on:
+      - jenkins
+    restart: unless-stopped
+
+networks:
+  jenkins-network:
+    driver: bridge
+
+volumes:
+  jenkins_home:
+    driver: local
+  sonarqube_data:
+    driver: local
+  sonarqube_logs:
+    driver: local
+  postgres_data:
+    driver: local

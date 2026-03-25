@@ -1,0 +1,396 @@
+/**
+ * External Stylesheet for Symbiosis Admission Registration Form
+ * This file provides additional theme customization and advanced styling
+ */
+
+/* =====================================================
+   Color Palette & Variables
+   ===================================================== */
+
+:root {
+    /* Brand Colors */
+    --symbiosis-purple: #667eea;
+    --symbiosis-violet: #764ba2;
+    --accent-blue: #3498db;
+    --accent-green: #27ae60;
+    --accent-red: #e74c3c;
+    --accent-orange: #f39c12;
+    
+    /* Neutral Colors */
+    --neutral-dark: #2c3e50;
+    --neutral-medium: #34495e;
+    --neutral-light: #bdc3c7;
+    --neutral-lighter: #ecf0f1;
+    --neutral-white: #ffffff;
+    
+    /* Typography Colors */
+    --text-primary: #2c3e50;
+    --text-secondary: #7f8c8d;
+    --text-light: #95a5a6;
+    
+    /* Spacing */
+    --spacing-xs: 4px;
+    --spacing-sm: 8px;
+    --spacing-md: 16px;
+    --spacing-lg: 24px;
+    --spacing-xl: 32px;
+    --spacing-2xl: 48px;
+    
+    /* Border Radius */
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    
+    /* Shadows */
+    --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
+    --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.15);
+    --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.2);
+    --shadow-xl: 0 16px 32px rgba(0, 0, 0, 0.25);
+    
+    /* Transitions */
+    --transition-fast: 150ms ease-in-out;
+    --transition-normal: 300ms ease-in-out;
+    --transition-slow: 500ms ease-in-out;
+}
+
+/* =====================================================
+   Form Enhancements
+   ===================================================== */
+
+/* Enhanced form group styling */
+.form-group {
+    position: relative;
+}
+
+/* Input Focus States - External Enhancement */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+select {
+    transition: var(--transition-normal);
+}
+
+input[type="text"]:focus::placeholder,
+input[type="email"]:focus::placeholder,
+input[type="password"]:focus::placeholder {
+    color: var(--accent-blue);
+}
+
+/* Input field validation indicators */
+.form-group.has-error input,
+.form-group.has-error select {
+    border-color: var(--accent-red);
+    background-color: rgba(231, 76, 60, 0.05);
+}
+
+.form-group.has-success input,
+.form-group.has-success select {
+    border-color: var(--accent-green);
+    background-color: rgba(39, 174, 96, 0.05);
+}
+
+/* Placeholder Styling */
+::placeholder {
+    color: var(--text-light);
+    opacity: 0.8;
+}
+
+/* =====================================================
+   Button Enhancements
+   ===================================================== */
+
+button {
+    letter-spacing: 0.5px;
+    box-shadow: var(--shadow-md);
+    transition: var(--transition-normal);
+}
+
+button:hover:not(:disabled) {
+    box-shadow: var(--shadow-lg);
+}
+
+button:active:not(:disabled) {
+    box-shadow: var(--shadow-sm);
+}
+
+/* Submit Button Variations */
+#submitBtn {
+    background: linear-gradient(135deg, var(--accent-blue) 0%, var(--symbiosis-purple) 100%);
+}
+
+#submitBtn:hover:not(:disabled) {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(52, 152, 219, 0.5);
+}
+
+/* Reset Button Variations */
+#resetBtn {
+    background-color: var(--neutral-lighter);
+}
+
+#resetBtn:hover {
+    background-color: var(--neutral-light);
+}
+
+/* =====================================================
+   Typography Enhancements
+   ===================================================== */
+
+.form-header h1 {
+    letter-spacing: 1px;
+    font-weight: 700;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, var(--accent-blue), var(--symbiosis-purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.form-header p {
+    font-size: 14px;
+    letter-spacing: 0.5px;
+    text-transform: capitalize;
+}
+
+label {
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+
+/* =====================================================
+   Animations
+   ===================================================== */
+
+@keyframes float {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-5px);
+    }
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.7;
+    }
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Apply animations */
+.container {
+    animation: slideDown 0.5s ease-out;
+}
+
+.form-group {
+    animation: slideDown 0.5s ease-out backwards;
+}
+
+.form-group:nth-child(1) { animation-delay: 0.1s; }
+.form-group:nth-child(2) { animation-delay: 0.2s; }
+.form-group:nth-child(3) { animation-delay: 0.3s; }
+.form-group:nth-child(4) { animation-delay: 0.4s; }
+.form-group:nth-child(5) { animation-delay: 0.5s; }
+.form-group:nth-child(6) { animation-delay: 0.6s; }
+
+/* =====================================================
+   Checkbox Enhancements
+   ===================================================== */
+
+input[type="checkbox"]:hover {
+    transform: scale(1.1);
+}
+
+input[type="checkbox"]:focus {
+    box-shadow: 0 0 8px rgba(52, 152, 219, 0.4);
+    outline: 2px solid var(--accent-blue);
+}
+
+/* =====================================================
+   Error & Success Message Enhancements
+   ===================================================== */
+
+.error-message.show {
+    animation: slideDown 0.3s ease-out;
+}
+
+.success-message.show {
+    animation: slideDown 0.5s ease-out;
+}
+
+.success-message {
+    background: linear-gradient(135deg, rgba(39, 174, 96, 0.1), rgba(46, 204, 113, 0.1));
+    border-left: 4px solid var(--accent-green);
+    box-shadow: var(--shadow-md);
+}
+
+/* =====================================================
+   Accessibility Enhancements
+   ===================================================== */
+
+/* Focus visible for keyboard navigation */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid var(--accent-blue);
+    outline-offset: 2px;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: more) {
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    select {
+        border-width: 3px;
+    }
+
+    button {
+        border: 2px solid currentColor;
+    }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* =====================================================
+   Print Styles
+   ===================================================== */
+
+@media print {
+    body {
+        background: white;
+    }
+
+    .container {
+        box-shadow: none;
+        border: 1px solid #ccc;
+    }
+
+    button {
+        display: none;
+    }
+
+    input,
+    select {
+        border: 1px solid #999;
+    }
+}
+
+/* =====================================================
+   Mobile & Responsive Enhancements
+   ===================================================== */
+
+@media (max-width: 768px) {
+    :root {
+        --spacing-lg: 20px;
+        --spacing-xl: 24px;
+    }
+
+    .container {
+        margin: 10px;
+    }
+
+    button {
+        padding: 14px 24px;
+        font-size: 16px;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    select {
+        padding: 14px 12px;
+    }
+}
+
+@media (max-width: 480px) {
+    :root {
+        --spacing-md: 12px;
+        --spacing-lg: 16px;
+    }
+
+    .checkbox-group {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    label {
+        font-size: 13px;
+    }
+
+    .error-message {
+        font-size: 11px;
+    }
+}
+
+/* =====================================================
+   WebKit Specific Enhancements (Chrome/Safari)
+   ===================================================== */
+
+input[type="text"]:-webkit-autofill,
+input[type="email"]:-webkit-autofill,
+input[type="password"]:-webkit-autofill {
+    -webkit-box-shadow: 0 0 0 1000px white inset;
+    -webkit-text-fill-color: var(--text-primary);
+}
+
+input[type="text"]:-webkit-autofill:focus,
+input[type="email"]:-webkit-autofill:focus,
+input[type="password"]:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px white inset, 0 0 5px rgba(52, 152, 219, 0.3);
+}
+
+/* =====================================================
+   Dark Mode Support (Optional)
+   ===================================================== */
+
+@media (prefers-color-scheme: dark) {
+    body {
+        background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+    }
+
+    .container {
+        background-color: #1e1e1e;
+        color: #ecf0f1;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    select {
+        background-color: #2c3e50;
+        color: #ecf0f1;
+        border-color: #34495e;
+    }
+
+    input[type="text"]:focus,
+    input[type="email"]:focus,
+    input[type="password"]:focus,
+    select:focus {
+        background-color: #34495e;
+    }
+
+    label {
+        color: #ecf0f1;
+    }
+}
